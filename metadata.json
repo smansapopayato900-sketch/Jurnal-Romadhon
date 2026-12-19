@@ -1,0 +1,6 @@
+{
+  "name": "Jurnal Ramadhan",
+  "description": "Aplikasi pelaporan kegiatan ibadah siswa sekolah selama bulan Ramadhan untuk siswa, wali, dan admin.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

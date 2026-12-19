@@ -1,0 +1,86 @@
+:root {
+  --bg-canvas: #ddf4f8;
+  --bg-surface: #f4fdfe;
+  --bg-input: #e8f8fb;
+
+  --cyan-main: #29cfe0;
+  --cyan-from: #4be0ee;
+  --cyan-to: #1fbbd0;
+  --cyan-soft: #cef3f8;
+
+  --yellow-main: #ffc93c;
+  --yellow-from: #ffd963;
+  --yellow-to: #ffc02b;
+  --yellow-soft: #ffe9a8;
+
+  --text-primary: #0a3d4d;
+  --text-on-accent: #06323f;
+  --text-secondary: #3f6b78;
+
+  --danger-bg: #fde8ea;
+  --danger-text: #9f1d2e;
+  --success-bg: #d9f7ee;
+  --success-text: #0b5d47;
+
+  --radius-card: 32px;
+  --radius-card-lg: 40px;
+  --radius-btn: 20px;
+  --radius-btn-lg: 24px;
+  --radius-input: 18px;
+
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.clay {
+  background-color: var(--bg-surface);
+  box-shadow:
+    10px 12px 28px rgba(14, 143, 166, 0.22),
+    -8px -8px 20px rgba(255, 255, 255, 0.95),
+    inset 3px 3px 8px rgba(255, 255, 255, 0.9),
+    inset -4px -4px 10px rgba(14, 143, 166, 0.1);
+}
+
+.clay-cyan {
+  background: linear-gradient(145deg, var(--cyan-from), var(--cyan-to));
+  color: var(--text-on-accent);
+  box-shadow:
+    12px 14px 30px rgba(8, 120, 140, 0.35),
+    inset 6px 6px 14px rgba(255, 255, 255, 0.55),
+    inset -8px -10px 18px rgba(8, 120, 140, 0.28);
+}
+
+.clay-yellow {
+  background: linear-gradient(145deg, var(--yellow-from), var(--yellow-to));
+  color: var(--text-on-accent);
+  box-shadow:
+    7px 9px 18px rgba(214, 150, 0, 0.38),
+    inset 4px 4px 9px rgba(255, 255, 255, 0.7),
+    inset -5px -6px 11px rgba(214, 150, 0, 0.32);
+}
+
+.clay-sm {
+  box-shadow:
+    5px 6px 12px rgba(14, 143, 166, 0.28),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.6),
+    inset -3px -4px 8px rgba(14, 143, 166, 0.22);
+}
+
+.clay-in {
+  background-color: var(--bg-input);
+  box-shadow:
+    inset 4px 4px 10px rgba(14, 143, 166, 0.2),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+}
