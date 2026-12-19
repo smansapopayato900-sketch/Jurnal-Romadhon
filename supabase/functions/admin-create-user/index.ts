@@ -62,6 +62,8 @@ function toSyntheticEmail(item: {
   full_name: string;
 }): string {
   if (item.email && item.email.includes('@')) return item.email.trim().toLowerCase();
+  // Username berisi '@' dianggap email asli (cocok dengan halaman login)
+  if (item.username && item.username.includes('@')) return item.username.trim().toLowerCase();
   if (item.role === 'siswa' && item.nis) {
     return `${item.nis.trim().toLowerCase()}@siswa.local`;
   }
