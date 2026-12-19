@@ -22,7 +22,7 @@ export const env: AppEnv = {
   dataMode,
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? '',
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '',
-  schoolName: import.meta.env.VITE_SCHOOL_NAME ?? 'SMA Islam Terpadu Nusantara',
+  schoolName: import.meta.env.VITE_SCHOOL_NAME ?? 'SMAN 1 POPAYATO',
   prayerLat: Number.isFinite(parsedLat) && parsedLat !== 0 ? parsedLat : -5.147665,
   prayerLng: Number.isFinite(parsedLng) && parsedLng !== 0 ? parsedLng : 119.432732,
   prayerMethod: Number.isFinite(parsedMethod) && parsedMethod > 0 ? parsedMethod : 20,
