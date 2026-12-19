@@ -546,7 +546,7 @@ export const supabaseStatsService: StatsService = {
       .eq('role', 'siswa')
       .eq('is_active', true)
       .order('full_name', { ascending: true })
-      .limit(100);
+      .limit(1000);
     if (!includeAllClasses) stuQuery = stuQuery.eq('wali_id', waliId);
 
     const { data: students, error: stuErr } = await stuQuery;
@@ -558,16 +558,31 @@ export const supabaseStatsService: StatsService = {
     if (stuIds.length === 0) return [];
 
     const sinceDate = addDaysToReportDate(reportDate, -30);
-    const { data: recentReports, error: repErr } = await supabase
-      .from('prayer_reports')
-      .select('student_id, report_date')
-      .in('student_id', stuIds)
-      .gte('report_date', sinceDate)
-      .lte('report_date', reportDate)
-      .order('report_date', { ascending: false });
-
-    if (repErr) {
-      throw new Error(translateSupabaseError(repErr, 'Gagal memeriksa aktivitas laporan siswa.'));
+    // Ambil per kelompok id (hindari URL terlalu panjang) dan per halaman 1000 baris (batas server)
+    const recentReports: Array<{ student_id: string; report_date: string }> = [];
+    const ID_CHUNK = 40;
+    const PAGE_SIZE = 1000;
+    for (let i = 0; i < stuIds.length; i += ID_CHUNK) {
+      const chunk = stuIds.slice(i, i + ID_CHUNK);
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data: rows, error: repErr } = await supabase
+          .from('prayer_reports')
+          .select('student_id, report_date')
+          .in('student_id', chunk)
+          .gte('report_date', sinceDate)
+          .lte('report_date', reportDate)
+          .order('report_date', { ascending: false })
+          .order('id', { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1);
+        if (repErr) {
+          throw new Error(
+            translateSupabaseError(repErr, 'Gagal memeriksa aktivitas laporan siswa.')
+          );
+        }
+        const batch = (rows ?? []) as Array<{ student_id: string; report_date: string }>;
+        recentReports.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+      }
     }
 
     const reportedToday = new Set<string>();
@@ -1675,7 +1690,12 @@ async function fetchAllPaged<T>(
 function rowsToCsv(rows: Record<string, unknown>[], fallbackHeaders: string[]): string {
   const headers = rows.length > 0 ? Object.keys(rows[0]) : fallbackHeaders;
   const esc = (v: unknown): string => {
-    const str = v === null || v === undefined ? '' : String(v);
+    const raw = v === null || v === undefined ? '' : String(v);
+    // Cegah formula injection di Excel/Sheets: sel teks berawalan = + - @ tab CR diberi awalan '
+    const str =
+      typeof v === 'string' && /^[=+\-@\t\r]/.test(raw) && !/^-?\d+(\.\d+)?$/.test(raw)
+        ? `'${raw}`
+        : raw;
     return str.includes(',') || str.includes('"') || str.includes('\n')
       ? `"${str.replace(/"/g, '""')}"`
       : str;
