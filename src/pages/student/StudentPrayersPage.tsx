@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Camera, CheckCircle2, Info, Send } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Camera, CheckCircle2, Send } from 'lucide-react';
 import { CameraCapture } from '../../components/feature/CameraCapture';
 import { PrayerCard } from '../../components/feature/PrayerCard';
 import { SignaturePad } from '../../components/feature/SignaturePad';
@@ -17,7 +17,7 @@ import { usePrayerSchedule } from '../../hooks/usePrayerSchedule';
 import { useToast } from '../../hooks/useToast';
 import { formatTanggalId, getTodayReportDate } from '../../lib/dates';
 import { CompressedImageResult } from '../../lib/image';
-import { fastingService, photoRuleService, prayerReportService } from '../../services';
+import { fastingService, prayerReportService } from '../../services';
 import {
   AbsenceReason,
   FastingStatus,
@@ -76,10 +76,9 @@ export function StudentPrayersPage() {
 
   const pageAsync = useAsync(async () => {
     if (!user) throw new Error('Pengguna tidak ditemukan');
-    const [season, requiredPrayers, reports, recentImams, sunnahList, fastingList] =
+    const [season, reports, recentImams, sunnahList, fastingList] =
       await Promise.all([
         prayerReportService.getActiveSeason(),
-        photoRuleService.getPhotoRequirement(user.id, todayDate),
         prayerReportService.getStudentReportsForDate(user.id, todayDate),
         prayerReportService.getRecentImamNames(user.id),
         prayerReportService.getSunnahForDate(user.id, todayDate),
@@ -87,7 +86,6 @@ export function StudentPrayersPage() {
       ]);
     return {
       season,
-      requiredPrayers,
       reports,
       recentImams,
       sunnahList,
@@ -103,11 +101,6 @@ export function StudentPrayersPage() {
     return () => window.removeEventListener('jr-offline-synced', onSynced);
   }, [pageAsync.reload]);
 
-  const requiredLabels = useMemo(() => {
-    const req = data?.requiredPrayers ?? [];
-    return PRAYERS.filter((p) => req.includes(p.id)).map((p) => p.label);
-  }, [data?.requiredPrayers]);
-
   const openPrayerModal = (prayer: PrayerName) => {
     const existing = data?.reports.find((r) => r.prayer === prayer);
     setActivePrayer(prayer);
@@ -119,28 +112,22 @@ export function StudentPrayersPage() {
     setFormError(null);
   };
 
-  const activeIsPhotoRequired = activePrayer
-    ? (data?.requiredPrayers.includes(activePrayer) ?? false)
-    : false;
   const activeExisting = activePrayer
     ? data?.reports.find((r) => r.prayer === activePrayer)
     : undefined;
 
-  const needsPhotoAndSignature = activeIsPhotoRequired && status === 'jamaah_masjid';
+  // Foto kamera diminta di semua waktu sholat; waktu yang diperiksa wali dipilih server secara rahasia.
+  const needsPhoto = status === 'jamaah_masjid';
 
   const handleSubmitPrayer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !data || !activePrayer) return;
     setFormError(null);
 
-    if (needsPhotoAndSignature) {
+    if (needsPhoto) {
       const hasAnyPhoto = Boolean(capturedPhoto || activeExisting?.photo_path);
       if (!hasAnyPhoto) {
-        setFormError('Foto bersama imam wajib diambil langsung dari kamera untuk waktu sholat ini.');
-        return;
-      }
-      if (!signatureData) {
-        setFormError('Tanda tangan imam wajib dicoret dan disimpan terlebih dahulu.');
+        setFormError('Foto bersama imam wajib diambil langsung dari kamera.');
         return;
       }
     }
@@ -158,7 +145,7 @@ export function StudentPrayersPage() {
         photo_blob: capturedPhoto?.blob ?? null,
         photo_path: activeExisting?.photo_path ?? null,
         signature_data: status === 'tidak' ? null : signatureData,
-        photo_required: activeIsPhotoRequired,
+        photo_required: false,
         captured_at: capturedPhoto?.capturedAt ?? new Date().toISOString(),
       });
 
@@ -239,7 +226,7 @@ export function StudentPrayersPage() {
           </Card>
         ) : data ? (
           <>
-            {/* Pemberitahuan 2 Waktu Wajib Foto dari Server */}
+            {/* Pengingat foto kamera untuk semua waktu sholat */}
             <Card tone="cyan" padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-11 h-11 rounded-[16px] clay-yellow flex items-center justify-center shrink-0">
@@ -247,10 +234,10 @@ export function StudentPrayersPage() {
                 </div>
                 <div>
                   <p className="font-display text-base sm:text-lg font-bold text-[#06323F]">
-                    Hari ini wajib foto pada: {requiredLabels.join(' dan ')}
+                    Berjamaah di masjid? Siapkan foto kamera bersama imam
                   </p>
                   <p className="text-xs font-semibold text-[#06323F] mt-0.5">
-                    Foto & tanda tangan imam hanya wajib jika statusnya Berjamaah di Masjid pada 2 waktu tersebut.
+                    Setiap laporan Berjamaah di Masjid wajib disertai foto langsung dari kamera.
                   </p>
                 </div>
               </div>
@@ -263,14 +250,12 @@ export function StudentPrayersPage() {
             <section aria-label="Daftar sholat wajib 5 waktu" className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {PRAYERS.map((p) => {
                 const existing = data.reports.find((r) => r.prayer === p.id);
-                const photoReq = data.requiredPrayers.includes(p.id);
                 const time = schedule ? schedule[p.id] : '--:--';
                 return (
                   <PrayerCard
                     key={p.id}
                     prayer={p.id}
                     scheduledTime={time}
-                    photoRequired={photoReq}
                     report={existing}
                     isNext={nextPrayer?.prayer === p.id}
                     onAction={openPrayerModal}
@@ -371,15 +356,6 @@ export function StudentPrayersPage() {
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={(e) => void handleSubmitPrayer(e)} className="flex flex-col gap-4">
-          {activeIsPhotoRequired && (
-            <div className="rounded-[20px] bg-[#FFE9A8] px-4 py-3 text-xs font-bold text-[#06323F] flex items-start gap-2">
-              <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
-                Waktu sholat ini termasuk jadwal wajib foto. Jika berjamaah di masjid, sertakan foto kamera bersama imam dan tanda tangan imam.
-              </span>
-            </div>
-          )}
-
           {/* Pilih Status Pelaksanaan */}
           <div className="flex flex-col gap-2" role="group" aria-label="Pelaksanaan sholat">
             <span className="text-sm font-bold text-[#0A3D4D]">Pelaksanaan Sholat</span>
@@ -463,7 +439,7 @@ export function StudentPrayersPage() {
                 )}
               </div>
 
-              {needsPhotoAndSignature && (
+              {needsPhoto && (
                 <CameraCapture
                   value={capturedPhoto}
                   onCapture={setCapturedPhoto}
@@ -474,7 +450,7 @@ export function StudentPrayersPage() {
               <SignaturePad
                 value={signatureData}
                 onChange={setSignatureData}
-                required={needsPhotoAndSignature}
+                required={false}
               />
             </>
           )}

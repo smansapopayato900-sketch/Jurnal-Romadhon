@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ReviewDrawer } from '../../components/feature/ReviewDrawer';
+import { mustCheckPhoto } from '../../lib/photoReview';
 import { AppShell } from '../../components/layout/AppShell';
 import { TopBar } from '../../components/layout/TopBar';
 import { Button } from '../../components/ui/Button';
@@ -94,7 +95,9 @@ export function WaliQueuePage() {
   const selectablePrayerIds = useMemo(
     () =>
       items
-        .filter((i) => i.kind === 'prayer' && i.review_status === 'menunggu')
+        .filter(
+          (i) => i.kind === 'prayer' && i.review_status === 'menunggu' && !mustCheckPhoto(i)
+        )
         .map((i) => i.id),
     [items]
   );
@@ -339,7 +342,7 @@ export function WaliQueuePage() {
               </span>
             </div>
             <span className="text-xs font-semibold text-[#3F6B78]">
-              Foto & audio hanya dimuat saat drawer dibuka
+              Foto bertanda "Wajib periksa" dibuka satu per satu; sisanya boleh disetujui sekaligus
             </span>
           </div>
 
@@ -392,7 +395,9 @@ export function WaliQueuePage() {
                   {items.map((item) => {
                     const chip = getRowStatusChip(item);
                     const canSelect =
-                      item.kind === 'prayer' && item.review_status === 'menunggu';
+                      item.kind === 'prayer' &&
+                      item.review_status === 'menunggu' &&
+                      !mustCheckPhoto(item);
                     const isDeleted =
                       Boolean(item.prayer_report?.proof_deleted_at) ||
                       Boolean(item.memorization_submission?.audio_deleted_at);
@@ -441,7 +446,11 @@ export function WaliQueuePage() {
                               Bukti dihapus
                             </span>
                           ) : item.has_photo ? (
-                            <Chip tone="yellow">Foto + TTD</Chip>
+                            mustCheckPhoto(item) && item.review_status === 'menunggu' ? (
+                              <Chip tone="danger">Wajib periksa foto</Chip>
+                            ) : (
+                              <Chip tone="yellow">Foto</Chip>
+                            )
                           ) : item.has_audio ? (
                             <Chip tone="cyan">Suara</Chip>
                           ) : (

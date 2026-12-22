@@ -144,7 +144,7 @@ async function persistPrayerReportToMock(input: PrayerReportSubmitInput): Promis
   }
 
   let photoPath = input.photo_path ?? null;
-  if (photoRequired && input.status === 'jamaah_masjid') {
+  if (input.status === 'jamaah_masjid') {
     if (input.photo_blob) {
       const generatedPath = `${input.student_id}/${input.report_date}/${input.prayer}-${Date.now()}.jpg`;
       photoPath = await mockStorageService.uploadProof('proof-photos', generatedPath, input.photo_blob);
@@ -154,9 +154,6 @@ async function persistPrayerReportToMock(input: PrayerReportSubmitInput): Promis
 
     if (!photoPath) {
       throw new Error('Foto bersama imam wajib diambil langsung dari kamera.');
-    }
-    if (!input.signature_data) {
-      throw new Error('Tanda tangan imam wajib diisi untuk waktu sholat wajib foto.');
     }
   }
 

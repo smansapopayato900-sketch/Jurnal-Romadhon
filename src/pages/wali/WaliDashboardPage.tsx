@@ -14,6 +14,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { DayStrip } from '../../components/feature/DayStrip';
 import { ReviewDrawer } from '../../components/feature/ReviewDrawer';
+import { mustCheckPhoto } from '../../lib/photoReview';
 import { AppShell } from '../../components/layout/AppShell';
 import { TopBar } from '../../components/layout/TopBar';
 import { BarChart } from '../../components/ui/BarChart';
@@ -75,7 +76,7 @@ export function WaliDashboardPage() {
 
   const data = dashboardAsync.data;
   const prayerItemsInQueue = useMemo(
-    () => (data?.queue ?? []).filter((q) => q.kind === 'prayer'),
+    () => (data?.queue ?? []).filter((q) => q.kind === 'prayer' && !mustCheckPhoto(q)),
     [data?.queue]
   );
 
@@ -501,7 +502,7 @@ export function WaliDashboardPage() {
                         {data.queue.map((item) => (
                           <tr key={item.id} className="hover:bg-[#F4FDFE] transition-colors">
                             <td className="py-1.5 px-2">
-                              {item.kind === 'prayer' && (
+                              {item.kind === 'prayer' && !mustCheckPhoto(item) && (
                                 <label className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer">
                                   <input
                                     type="checkbox"
@@ -526,7 +527,11 @@ export function WaliDashboardPage() {
                             </td>
                             <td className="py-3 px-3 whitespace-nowrap">
                               {item.has_photo ? (
-                                <Chip tone="yellow">Foto + TTD</Chip>
+                                mustCheckPhoto(item) ? (
+                                  <Chip tone="danger">Wajib periksa foto</Chip>
+                                ) : (
+                                  <Chip tone="yellow">Foto</Chip>
+                                )
                               ) : item.has_audio ? (
                                 <Chip tone="cyan">Suara</Chip>
                               ) : (

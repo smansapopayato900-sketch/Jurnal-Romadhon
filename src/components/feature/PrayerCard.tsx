@@ -1,4 +1,4 @@
-import { Camera, CheckCircle2, Clock, Lock, PenLine, WifiOff, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, PenLine, WifiOff, XCircle } from 'lucide-react';
 import { PrayerName, PrayerReport, PrayerStatus } from '../../types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -22,7 +22,6 @@ const STATUS_LABELS: Record<PrayerStatus, string> = {
 interface PrayerCardProps {
   prayer: PrayerName;
   scheduledTime: string;
-  photoRequired: boolean;
   report?: PrayerReport;
   isNext?: boolean;
   onAction: (prayer: PrayerName) => void;
@@ -31,7 +30,6 @@ interface PrayerCardProps {
 export function PrayerCard({
   prayer,
   scheduledTime,
-  photoRequired,
   report,
   isNext = false,
   onAction,
@@ -61,12 +59,6 @@ export function PrayerCard({
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
-          {photoRequired && (
-            <Chip tone="yellow" icon={<Camera className="w-3.5 h-3.5" aria-hidden="true" />}>
-              Wajib foto
-            </Chip>
-          )}
-
           {report?.review_status === 'disetujui' && (
             <Chip tone="success" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
               Disetujui
@@ -114,7 +106,7 @@ export function PrayerCard({
           </Button>
         ) : (
           <Button
-            variant={report ? 'surface' : photoRequired ? 'yellow' : 'cyan'}
+            variant={report ? 'surface' : 'cyan'}
             size="sm"
             onClick={() => onAction(prayer)}
             leftIcon={<PenLine className="w-4 h-4" aria-hidden="true" />}

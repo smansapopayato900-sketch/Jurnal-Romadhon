@@ -124,7 +124,7 @@ async function persistToSupabase(input: PrayerReportSubmitInput): Promise<Prayer
 
   let photoPath = input.photo_path ?? null;
 
-  if (input.photo_required && input.status === 'jamaah_masjid' && input.photo_blob) {
+  if (input.status === 'jamaah_masjid' && input.photo_blob) {
     const targetPath = `${input.student_id}/${input.report_date}/${input.prayer}-${Date.now()}.jpg`;
     photoPath = await supabaseStorageService.uploadProof('proof-photos', targetPath, input.photo_blob);
   }

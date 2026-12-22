@@ -28,7 +28,6 @@ import { env } from '../../lib/env';
 import {
   announcementService,
   fastingService,
-  photoRuleService,
   prayerReportService,
   statsService,
 } from '../../services';
@@ -68,9 +67,8 @@ export function StudentHomePage() {
   const homeAsync = useAsync(async () => {
     if (!user) throw new Error('Pengguna tidak ditemukan');
     const season = await prayerReportService.getActiveSeason();
-    const [summary, requiredPrayers, strip, announcements, fastingTodayList] = await Promise.all([
+    const [summary, strip, announcements, fastingTodayList] = await Promise.all([
       statsService.getStudentHomeSummary(user.id, todayDate),
-      photoRuleService.getPhotoRequirement(user.id, todayDate),
       statsService.getRamadhanDayStrip(season.start_date, todayDate, user.id),
       announcementService.listAnnouncements(user.class_id),
       fastingService.getStudentFastingRange(user.id, todayDate, todayDate),
@@ -78,7 +76,6 @@ export function StudentHomePage() {
     return {
       season,
       summary,
-      requiredPrayers,
       strip,
       announcements,
       fastingToday: fastingTodayList[0] ?? null,
@@ -87,10 +84,6 @@ export function StudentHomePage() {
 
   const data = homeAsync.data;
   const ramadhanDay = data ? getRamadhanDayNumber(data.season.start_date, todayDate) : 1;
-  const requiredNames = PRAYER_LIST.filter((p) =>
-    data?.requiredPrayers.includes(p.id)
-  ).map((p) => p.label);
-
   const currentFastingReason = fastingReasonDraft ?? data?.fastingToday?.reason ?? '';
 
   const handleSaveFasting = async (nextStatus: FastingStatus, customReason?: string) => {
@@ -195,7 +188,6 @@ export function StudentHomePage() {
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {PRAYER_LIST.map((p) => {
                       const isNext = nextPrayer?.prayer === p.id;
-                      const isPhotoReq = data.requiredPrayers.includes(p.id);
                       return (
                         <div
                           key={p.id}
@@ -207,11 +199,6 @@ export function StudentHomePage() {
                           <p className="font-display text-sm sm:text-base font-bold tabular-nums mt-0.5">
                             {schedule[p.id]}
                           </p>
-                          {isPhotoReq && (
-                            <p className="text-[10px] font-extrabold text-[#06323F] mt-0.5">
-                              Wajib Foto
-                            </p>
-                          )}
                         </div>
                       );
                     })}
@@ -221,7 +208,7 @@ export function StudentHomePage() {
                 <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
                   <div className="flex items-center gap-2 text-xs font-extrabold text-[#06323F]">
                     <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Hari ini wajib foto pada: {requiredNames.join(' & ')}</span>
+                    <span>Berjamaah di masjid? Siapkan foto kamera bersama imam</span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Button variant="yellow" onClick={() => navigate('/siswa/lapor')}>

@@ -158,6 +158,9 @@ export function CameraCapture({
             muted
             className="w-full max-h-64 rounded-[18px] bg-[#06323F] object-cover"
           />
+          <p className="text-xs font-extrabold uppercase text-center text-[#D91F2E] leading-snug">
+            Wajib berfoto di dalam masjid. Pastikan bagian masjid terlihat jelas di foto agar dapat dikenali sebagai masjid.
+          </p>
           {devices.length > 1 && (
             <select
               aria-label="Pilih kamera"
