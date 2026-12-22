@@ -28,6 +28,8 @@ export function CameraCapture({
   const [compressing, setCompressing] = useState(false);
   const [liveMode, setLiveMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState<string>('');
 
   const stopStream = () => {
     if (streamRef.current) {
@@ -49,6 +51,37 @@ export function CameraCapture({
     }
   }, [liveMode]);
 
+  const openStream = async (selectedId?: string) => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: selectedId
+        ? { deviceId: { exact: selectedId } }
+        : { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+    streamRef.current = stream;
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream;
+    }
+    const activeId = stream.getVideoTracks()[0]?.getSettings().deviceId ?? selectedId ?? '';
+    setDeviceId(activeId);
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setDevices(all.filter((d) => d.kind === 'videoinput'));
+    } catch {
+      setDevices([]);
+    }
+  };
+
+  const handleSwitchCamera = async (id: string) => {
+    setError(null);
+    try {
+      await openStream(id);
+    } catch {
+      setError('Gagal berpindah kamera. Coba pilih kamera lain.');
+    }
+  };
+
   const startLiveCamera = async () => {
     setError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -58,11 +91,7 @@ export function CameraCapture({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false,
-      });
-      streamRef.current = stream;
+      await openStream();
       setLiveMode(true);
     } catch {
       setError(
@@ -129,6 +158,20 @@ export function CameraCapture({
             muted
             className="w-full max-h-64 rounded-[18px] bg-[#06323F] object-cover"
           />
+          {devices.length > 1 && (
+            <select
+              aria-label="Pilih kamera"
+              value={deviceId}
+              onChange={(e) => void handleSwitchCamera(e.target.value)}
+              className="min-h-[44px] px-3 py-2 rounded-[14px] bg-[#F4FDFE] text-xs font-bold text-[#0A3D4D]"
+            >
+              {devices.map((d, i) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label || `Kamera ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="flex items-center justify-between gap-2">
             <Button
               variant="ghost"
