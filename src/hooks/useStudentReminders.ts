@@ -13,6 +13,7 @@ import {
   wasReminderFiredToday,
 } from '../lib/notifications';
 import { getPrayerScheduleForDate } from '../lib/prayerTimes';
+import { cancelNativeReminders, isNativeApp, scheduleNativeReminders } from '../lib/nativeReminders';
 
 function hhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -26,7 +27,17 @@ function isWithinTriggerWindow(nowMinutes: number, targetMinutes: number): boole
 
 export function useStudentReminders(userId: string | undefined, role: UserRole | undefined) {
   useEffect(() => {
-    if (!userId || role !== 'siswa') return;
+    if (!userId || role !== 'siswa') {
+      if (isNativeApp) void cancelNativeReminders();
+      return;
+    }
+
+    if (isNativeApp) {
+      const reschedule = () => void scheduleNativeReminders(userId);
+      reschedule();
+      window.addEventListener(REMINDERS_UPDATED_EVENT, reschedule);
+      return () => window.removeEventListener(REMINDERS_UPDATED_EVENT, reschedule);
+    }
 
     let cancelled = false;
     let checking = false;

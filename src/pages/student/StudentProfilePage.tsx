@@ -30,6 +30,7 @@ import {
   getNotificationSupport,
   getWebPushStubState,
   loadReminderSettings,
+  requestNotificationPermission,
   saveReminderSettings,
   sendBrowserNotification,
   StudentReminderSettings,
@@ -92,7 +93,7 @@ export function StudentProfilePage() {
       return;
     }
 
-    const perm = await Notification.requestPermission();
+    const perm = await requestNotificationPermission();
     setNotifPermission(perm);
 
     if (perm === 'granted') {

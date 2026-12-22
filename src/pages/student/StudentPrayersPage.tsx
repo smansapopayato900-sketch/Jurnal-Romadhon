@@ -15,7 +15,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { useAuth } from '../../hooks/useAuth';
 import { usePrayerSchedule } from '../../hooks/usePrayerSchedule';
 import { useToast } from '../../hooks/useToast';
-import { formatTanggalId, getTodayReportDate } from '../../lib/dates';
+import { formatTanggalId, getCurrentTimeInTimezone, getTodayReportDate } from '../../lib/dates';
 import { CompressedImageResult } from '../../lib/image';
 import { fastingService, prayerReportService } from '../../services';
 import {
@@ -101,7 +101,28 @@ export function StudentPrayersPage() {
     return () => window.removeEventListener('jr-offline-synced', onSynced);
   }, [pageAsync.reload]);
 
+  // Sholat hanya bisa dilaporkan sejak waktunya masuk sampai 60 menit sesudahnya.
+  // Server (migrasi 004) tetap menjadi penentu, ini hanya agar siswa cepat tahu.
+  const getWindowError = (prayer: PrayerName, prayed: boolean): string | null => {
+    if (!schedule) return 'Jadwal sholat sedang dimuat, coba sebentar lagi.';
+    if (schedule.source === 'fallback') return null;
+    const [h, m] = schedule[prayer].split(':').map(Number);
+    const now = getCurrentTimeInTimezone();
+    const late = now.hours * 60 + now.minutes - (h * 60 + m);
+    const label = PRAYERS.find((p) => p.id === prayer)?.label ?? prayer;
+    if (late < 0) return `Belum masuk waktu ${label} (${schedule[prayer]}).`;
+    if (prayed && late > 60) {
+      return `Batas lapor ${label} sudah lewat (maksimal 60 menit setelah ${schedule[prayer]}).`;
+    }
+    return null;
+  };
+
   const openPrayerModal = (prayer: PrayerName) => {
+    const notStarted = getWindowError(prayer, false);
+    if (notStarted) {
+      showToast({ variant: 'info', title: 'Belum bisa melapor', description: notStarted });
+      return;
+    }
     const existing = data?.reports.find((r) => r.prayer === prayer);
     setActivePrayer(prayer);
     setStatus(existing?.status ?? 'jamaah_masjid');
@@ -123,6 +144,12 @@ export function StudentPrayersPage() {
     e.preventDefault();
     if (!user || !data || !activePrayer) return;
     setFormError(null);
+
+    const windowError = getWindowError(activePrayer, status !== 'tidak');
+    if (windowError) {
+      setFormError(windowError);
+      return;
+    }
 
     if (needsPhoto) {
       const hasAnyPhoto = Boolean(capturedPhoto || activeExisting?.photo_path);

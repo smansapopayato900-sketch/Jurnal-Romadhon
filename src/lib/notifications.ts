@@ -1,4 +1,25 @@
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { PrayerName } from '../types';
+
+let nativePermission: NotificationPermission = 'default';
+
+function toPermission(display: string): NotificationPermission {
+  return display === 'granted' || display === 'denied' ? display : 'default';
+}
+
+if (Capacitor.isNativePlatform()) {
+  void LocalNotifications.checkPermissions().then(({ display }) => {
+    nativePermission = toPermission(display);
+  });
+}
+
+export async function requestNotificationPermission(): Promise<NotificationPermission> {
+  if (!Capacitor.isNativePlatform()) return Notification.requestPermission();
+  const { display } = await LocalNotifications.requestPermissions();
+  nativePermission = toPermission(display);
+  return nativePermission;
+}
 
 export interface StudentReminderSettings {
   enabled: boolean;
@@ -51,6 +72,9 @@ export function getNotificationSupport(): {
   supported: boolean;
   permission: NotificationPermission | 'unsupported';
 } {
+  if (Capacitor.isNativePlatform()) {
+    return { supported: true, permission: nativePermission };
+  }
   if (typeof window === 'undefined' || typeof Notification === 'undefined') {
     return { supported: false, permission: 'unsupported' };
   }
@@ -157,6 +181,12 @@ export async function sendBrowserNotification(
   body: string,
   tag?: string
 ): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) {
+    if (nativePermission !== 'granted') return false;
+    // ID besar agar tidak bentrok dengan pengingat terjadwal
+    await LocalNotifications.schedule({ notifications: [{ id: 100000, title, body }] });
+    return true;
+  }
   if (typeof window === 'undefined' || typeof Notification === 'undefined') return false;
   if (Notification.permission !== 'granted') return false;
 
@@ -242,7 +272,7 @@ export async function toggleWebPushStub(
       throw new Error('Browser tidak mendukung Notification API.');
     }
     if (permission !== 'granted') {
-      const nextPerm = await Notification.requestPermission();
+      const nextPerm = await requestNotificationPermission();
       if (nextPerm !== 'granted') {
         throw new Error('Izin notifikasi belum diberikan.');
       }

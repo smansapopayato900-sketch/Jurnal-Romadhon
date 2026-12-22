@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jurnal Ramadhan</string>
+    <string name="title_activity_main">Jurnal Ramadhan</string>
+    <string name="package_name">id.sch.sman1popayato.jurnalramadhan</string>
+    <string name="custom_url_scheme">id.sch.sman1popayato.jurnalramadhan</string>
+</resources>
