@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, CheckCircle2, RefreshCw, Video, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { formatTanggalWaktuId } from '../../lib/dates';
 import { compressPrayerPhoto, CompressedImageResult } from '../../lib/image';
 import { Button } from '../ui/Button';
@@ -11,13 +11,17 @@ interface CameraCaptureProps {
   required?: boolean;
 }
 
+/**
+ * Foto bukti hanya bisa diambil lewat kamera langsung (getUserMedia).
+ * Sengaja TIDAK memakai <input type="file"> karena pemilih galeri/berkas
+ * tetap bisa muncul di banyak perangkat walau memakai atribut capture.
+ */
 export function CameraCapture({
   existingPhotoUrl,
   value,
   onCapture,
   required = false,
 }: CameraCaptureProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -39,26 +43,18 @@ export function CameraCapture({
     };
   }, []);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError(null);
-    setCompressing(true);
-    try {
-      const compressed = await compressPrayerPhoto(file);
-      onCapture(compressed);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memproses foto kamera.');
-    } finally {
-      setCompressing(false);
-      e.target.value = '';
+  useEffect(() => {
+    if (liveMode && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
     }
-  };
+  }, [liveMode]);
 
   const startLiveCamera = async () => {
     setError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      fileInputRef.current?.click();
+      setError(
+        'Browser atau perangkat ini tidak mendukung kamera langsung. Buka aplikasi lewat Chrome atau Safari terbaru dengan koneksi HTTPS.'
+      );
       return;
     }
     try {
@@ -68,13 +64,10 @@ export function CameraCapture({
       });
       streamRef.current = stream;
       setLiveMode(true);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      }, 50);
     } catch {
-      setError('Izin kamera ditolak atau tidak tersedia. Gunakan tombol Ambil Foto Kamera.');
+      setError(
+        'Izin kamera ditolak atau kamera tidak tersedia. Izinkan akses kamera di pengaturan browser, lalu coba lagi.'
+      );
     }
   };
 
@@ -122,20 +115,10 @@ export function CameraCapture({
         </span>
         {value && (
           <span className="text-xs font-extrabold text-[#0B5D47] tabular-nums">
-            {(value.sizeBytes / 1024).toFixed(1)} KB · {value.width}×{value.height}px
+            {(value.sizeBytes / 1024).toFixed(1)} KB Â· {value.width}Ã—{value.height}px
           </span>
         )}
       </div>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={(e) => void handleFileChange(e)}
-        className="sr-only"
-        aria-label="Ambil foto langsung dari kamera"
-      />
 
       {liveMode ? (
         <div className="rounded-[24px] clay-in p-3 flex flex-col gap-3">
@@ -184,7 +167,7 @@ export function CameraCapture({
               variant="surface"
               size="sm"
               loading={compressing}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void startLiveCamera()}
               leftIcon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
             >
               Ambil Ulang
@@ -194,27 +177,17 @@ export function CameraCapture({
       ) : (
         <div className="rounded-[24px] clay-in p-4 flex flex-col items-center text-center gap-3">
           <p className="text-xs font-semibold text-[#3F6B78]">
-            Foto hanya boleh diambil langsung dari kamera (tidak dari galeri) dan otomatis dikompresi maksimal 40 KB.
+            Foto hanya boleh diambil langsung dari kamera (tidak bisa dari galeri) dan otomatis dikompresi maksimal 40 KB.
           </p>
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            <Button
-              variant="yellow"
-              size="sm"
-              loading={compressing}
-              onClick={() => fileInputRef.current?.click()}
-              leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
-            >
-              Ambil Foto Kamera
-            </Button>
-            <Button
-              variant="surface"
-              size="sm"
-              onClick={() => void startLiveCamera()}
-              leftIcon={<Video className="w-4 h-4" aria-hidden="true" />}
-            >
-              Kamera Langsung
-            </Button>
-          </div>
+          <Button
+            variant="yellow"
+            size="sm"
+            loading={compressing}
+            onClick={() => void startLiveCamera()}
+            leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
+          >
+            Buka Kamera
+          </Button>
         </div>
       )}
 
