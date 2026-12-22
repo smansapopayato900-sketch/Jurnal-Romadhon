@@ -118,14 +118,23 @@ export function StudentPrayersPage() {
   };
 
   const openPrayerModal = (prayer: PrayerName) => {
+    const existing = data?.reports.find((r) => r.prayer === prayer);
     const notStarted = getWindowError(prayer, false);
-    if (notStarted) {
-      showToast({ variant: 'info', title: 'Belum bisa melapor', description: notStarted });
+    const closed = getWindowError(prayer, true);
+    // Lewat batas: laporan yang sudah ada dikunci, yang belum ada hanya bisa "Tidak Sholat"
+    if (notStarted || (closed && existing)) {
+      showToast({ variant: 'info', title: 'Tidak bisa melapor', description: notStarted ?? closed ?? '' });
       return;
     }
-    const existing = data?.reports.find((r) => r.prayer === prayer);
+    if (closed) {
+      showToast({
+        variant: 'info',
+        title: 'Waktu lapor sudah lewat',
+        description: `${closed} Hanya "Tidak Sholat" (haid, sakit, safar, lainnya) yang bisa diisi.`,
+      });
+    }
     setActivePrayer(prayer);
-    setStatus(existing?.status ?? 'jamaah_masjid');
+    setStatus(closed ? 'tidak' : (existing?.status ?? 'jamaah_masjid'));
     setAbsenceReason(existing?.absence_reason ?? 'sakit');
     setImamName(existing?.imam_name ?? '');
     setCapturedPhoto(null);
@@ -399,8 +408,11 @@ export function StudentPrayersPage() {
                     key={opt.id}
                     type="button"
                     aria-pressed={selected}
+                    disabled={Boolean(
+                      opt.id !== 'tidak' && activePrayer && getWindowError(activePrayer, true)
+                    )}
                     onClick={() => setStatus(opt.id)}
-                    className={`min-h-[54px] p-3 rounded-[20px] text-left cursor-pointer transition-all ${
+                    className={`min-h-[54px] p-3 rounded-[20px] text-left cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                       selected ? 'clay-cyan text-[#06323F]' : 'bg-[#E8F8FB] text-[#0A3D4D]'
                     }`}
                   >

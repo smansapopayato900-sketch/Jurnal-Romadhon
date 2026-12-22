@@ -176,6 +176,33 @@ export function StudentProgressPage() {
   }, [data]);
 
   const unlockedCount = badges.filter((b) => b.unlocked).length;
+  const allUnlocked = badges.length > 0 && unlockedCount === badges.length;
+  const [creatingCert, setCreatingCert] = useState(false);
+  const [certError, setCertError] = useState<string | null>(null);
+
+  const handleDownloadCertificate = async () => {
+    if (!user) return;
+    setCreatingCert(true);
+    setCertError(null);
+    try {
+      // Dimuat saat diperlukan agar aplikasi tetap ringan
+      const { downloadCertificate } = await import('../../lib/certificate');
+      await downloadCertificate({
+        studentName: user.full_name,
+        className: user.class_name ?? '-',
+        hijriYear: String(season?.hijri_year ?? '1448 H'),
+        dateLabel: `Popayato, ${formatTanggalId(todayDate, false)}`,
+        waliId: user.wali_id,
+        achievements: badges.map((b) => b.title),
+      });
+    } catch (err) {
+      // Menutup menu Bagikan bukan kegagalan
+      const msg = err instanceof Error ? err.message : '';
+      if (!/cancel/i.test(msg)) setCertError('Sertifikat gagal dibuat. Coba lagi.');
+    } finally {
+      setCreatingCert(false);
+    }
+  };
 
   return (
     <AppShell>
@@ -434,6 +461,23 @@ export function StudentProgressPage() {
                   {unlockedCount} / {badges.length} terbuka
                 </Chip>
               </div>
+
+              {allUnlocked && (
+                <div className="rounded-[24px] bg-[#FFE9A8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-[#06323F]">
+                    Masya Allah, semua badge tercapai. Sertifikat dari perwalian sudah bisa diunduh.
+                  </p>
+                  <Button
+                    variant="cyan"
+                    size="sm"
+                    loading={creatingCert}
+                    onClick={() => void handleDownloadCertificate()}
+                  >
+                    Unduh Sertifikat (PDF)
+                  </Button>
+                  {certError && <p className="text-xs font-bold text-[#9F1D2E]">{certError}</p>}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {badges.map((badge) => {
