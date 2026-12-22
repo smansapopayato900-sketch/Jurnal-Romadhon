@@ -55,6 +55,21 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+/* Jarak untuk status bar HP. Variabel --safe-area-inset-top diisi Capacitor di Android. */
+body {
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+}
+
+/* Latar di belakang status bar agar isi yang digulir tidak menimpa jam dan baterai */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  background: #ddf4f8;
+  z-index: 100;
+}
+
 .print-only {
   display: none;
 }
