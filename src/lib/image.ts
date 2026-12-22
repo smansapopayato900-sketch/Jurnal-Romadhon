@@ -97,11 +97,9 @@ export async function compressPrayerPhoto(input: Blob): Promise<CompressedImageR
     }
 
     // Jika masih > 40 KB, turunkan dimensi ke 480px pada pass kedua
-    targetWidth = Math.max(1, Math.round((targetWidth * 480) / Math.max(targetWidth, targetHeight)));
-    targetHeight = Math.max(
-      1,
-      Math.round((targetHeight * 480) / Math.max(targetWidth, targetHeight))
-    );
+    const shrink = Math.min(1, 480 / Math.max(targetWidth, targetHeight));
+    targetWidth = Math.max(1, Math.round(targetWidth * shrink));
+    targetHeight = Math.max(1, Math.round(targetHeight * shrink));
   }
 
   if (!bestBlob) {

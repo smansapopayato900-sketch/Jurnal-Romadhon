@@ -53,7 +53,7 @@ export function AppShell({ children, pendingReviewCount = 0 }: AppShellProps) {
       { to: '/siswa/hafalan', label: 'Hafalan', icon: <Mic className="w-5 h-5" /> },
     ];
     infoTitle = 'Tips Hemat Kuota';
-    infoBody = 'Foto wajib hanya 2 waktu per hari dan otomatis dikecilkan di bawah 40 KB.';
+    infoBody = 'Foto wajib untuk setiap sholat berjamaah di masjid dan otomatis dikecilkan sekitar 40 KB.';
   } else if (user.role === 'wali') {
     navItems = [
       { to: '/wali', label: 'Beranda', icon: <Home className="w-5 h-5" />, end: true },

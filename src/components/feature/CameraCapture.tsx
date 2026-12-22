@@ -144,7 +144,7 @@ export function CameraCapture({
         </span>
         {value && (
           <span className="text-xs font-extrabold text-[#0B5D47] tabular-nums">
-            {(value.sizeBytes / 1024).toFixed(1)} KB Â· {value.width}Ã—{value.height}px
+            {(value.sizeBytes / 1024).toFixed(1)} KB · {value.width}×{value.height}px
           </span>
         )}
       </div>

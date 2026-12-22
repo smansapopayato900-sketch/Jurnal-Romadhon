@@ -171,8 +171,13 @@ export function StudentPrayersPage() {
 
   const handleToggleSunnah = async (type: SunnahType, currentDone: boolean) => {
     if (!user) return;
-    await prayerReportService.toggleSunnah(user.id, todayDate, type, !currentDone);
-    await pageAsync.reload();
+    try {
+      await prayerReportService.toggleSunnah(user.id, todayDate, type, !currentDone);
+      await pageAsync.reload();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan amalan sunnah.';
+      showToast({ variant: 'error', title: 'Gagal menyimpan', description: msg });
+    }
   };
 
   const currentFastingReason = fastingReasonDraft ?? data?.fastingToday?.reason ?? '';

@@ -7,6 +7,7 @@ import {
   listOfflineMemorizations,
   removeOfflineMemorization,
 } from '../../lib/offlineQueue';
+import { cachedRead } from '../../lib/offlineCache';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { isSupabaseNetworkError, translateSupabaseError } from '../../lib/supabaseErrors';
 import {
@@ -351,18 +352,20 @@ export const supabaseMemorizationService: MemorizationService = {
 
 export const supabaseFastingService: FastingService = {
   async getStudentFastingRange(studentId, fromDate, toDate) {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase
-      .from('fasting_reports')
-      .select(FASTING_REPORT_COLUMNS)
-      .eq('student_id', studentId)
-      .gte('report_date', fromDate)
-      .lte('report_date', toDate)
-      .order('report_date', { ascending: true });
-    if (error) {
-      throw new Error(translateSupabaseError(error, 'Gagal memuat laporan puasa.'));
-    }
-    return (data as FastingReport[]) ?? [];
+    return cachedRead(`fasting_${studentId}_${fromDate}_${toDate}`, async () => {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('fasting_reports')
+        .select(FASTING_REPORT_COLUMNS)
+        .eq('student_id', studentId)
+        .gte('report_date', fromDate)
+        .lte('report_date', toDate)
+        .order('report_date', { ascending: true });
+      if (error) {
+        throw new Error(translateSupabaseError(error, 'Gagal memuat laporan puasa.'));
+      }
+      return (data as FastingReport[]) ?? [];
+    });
   },
 
   async upsertFasting(input) {

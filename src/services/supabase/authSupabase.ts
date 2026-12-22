@@ -1,3 +1,4 @@
+import { cachedRead } from '../../lib/offlineCache';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { translateSupabaseError } from '../../lib/supabaseErrors';
 import { Profile, UserRole } from '../../types';
@@ -85,13 +86,22 @@ export const supabaseAuthService: AuthService = {
 
     if (!session?.user) return null;
 
-    const { data: profile, error } = await supabase
-      .from('profiles')
-      .select(PROFILE_WITH_CLASS_COLUMNS)
-      .eq('id', session.user.id)
-      .single();
-
-    if (error || !profile) return null;
+    let profile: unknown;
+    try {
+      profile = await cachedRead(`profile_${session.user.id}`, async () => {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select(PROFILE_WITH_CLASS_COLUMNS)
+          .eq('id', session.user.id)
+          .single();
+        if (error || !data) {
+          throw new Error(translateSupabaseError(error, 'Profil tidak ditemukan.'));
+        }
+        return data as unknown;
+      });
+    } catch {
+      return null;
+    }
 
     const typedProfile = mapProfile(profile as unknown as Record<string, unknown>);
     if (!typedProfile.is_active) {

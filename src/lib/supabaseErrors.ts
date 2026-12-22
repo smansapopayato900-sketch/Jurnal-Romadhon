@@ -12,6 +12,7 @@ export function isSupabaseNetworkError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
   return (
     msg.includes('failed to fetch') ||
+    msg.includes('koneksi internet bermasalah') ||
     msg.includes('networkerror') ||
     msg.includes('network request failed') ||
     msg.includes('load failed') ||

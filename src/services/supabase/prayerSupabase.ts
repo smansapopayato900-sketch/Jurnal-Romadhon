@@ -4,6 +4,7 @@ import {
   listOfflinePrayerReports,
   removeOfflinePrayerReport,
 } from '../../lib/offlineQueue';
+import { cachedRead } from '../../lib/offlineCache';
 import { getSupabaseClient } from '../../lib/supabaseClient';
 import { isSupabaseNetworkError, translateSupabaseError } from '../../lib/supabaseErrors';
 import {
@@ -175,23 +176,26 @@ async function persistToSupabase(input: PrayerReportSubmitInput): Promise<Prayer
 
 export const supabasePrayerReportService: PrayerReportService = {
   async getActiveSeason(): Promise<Season> {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase
-      .from('seasons')
-      .select(SEASON_COLUMNS)
-      .eq('is_active', true)
-      .limit(1)
-      .single();
-    if (error || !data) {
-      throw new Error(translateSupabaseError(error, 'Musim Ramadhan aktif belum diatur admin.'));
-    }
-    return data as Season;
+    return cachedRead('season', async () => {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('seasons')
+        .select(SEASON_COLUMNS)
+        .eq('is_active', true)
+        .limit(1)
+        .single();
+      if (error || !data) {
+        throw new Error(translateSupabaseError(error, 'Musim Ramadhan aktif belum diatur admin.'));
+      }
+      return data as Season;
+    });
   },
 
   async getStudentReportsForDate(studentId: string, reportDate: string): Promise<PrayerReport[]> {
     const supabase = getSupabaseClient();
     let serverRows: PrayerReport[] = [];
     try {
+      serverRows = await cachedRead(`reports_${studentId}_${reportDate}`, async () => {
       const { data, error } = await supabase
         .from('prayer_reports')
         .select(PRAYER_REPORT_COLUMNS)
@@ -201,7 +205,8 @@ export const supabasePrayerReportService: PrayerReportService = {
       if (error) {
         throw new Error(translateSupabaseError(error, 'Gagal memuat laporan sholat.'));
       }
-      serverRows = (data as PrayerReport[]) ?? [];
+      return (data as PrayerReport[]) ?? [];
+      });
     } catch (err) {
       if (typeof navigator === 'undefined' || navigator.onLine) {
         if (!isSupabaseNetworkError(err)) throw err;
@@ -289,23 +294,25 @@ export const supabasePrayerReportService: PrayerReportService = {
   },
 
   async getRecentImamNames(studentId: string): Promise<string[]> {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase
-      .from('prayer_reports')
-      .select('imam_name')
-      .eq('student_id', studentId)
-      .not('imam_name', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(20);
-    if (error) {
-      throw new Error(translateSupabaseError(error, 'Gagal memuat riwayat nama imam.'));
-    }
-    const set = new Set<string>();
-    (data ?? []).forEach((row) => {
-      const n = row.imam_name as string | null;
-      if (n) set.add(n);
+    return cachedRead(`imams_${studentId}`, async () => {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('prayer_reports')
+        .select('imam_name')
+        .eq('student_id', studentId)
+        .not('imam_name', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) {
+        throw new Error(translateSupabaseError(error, 'Gagal memuat riwayat nama imam.'));
+      }
+      const set = new Set<string>();
+      (data ?? []).forEach((row) => {
+        const n = row.imam_name as string | null;
+        if (n) set.add(n);
+      });
+      return Array.from(set).slice(0, 8);
     });
-    return Array.from(set).slice(0, 8);
   },
 
   async submitPrayerReport(input) {
@@ -387,17 +394,19 @@ export const supabasePrayerReportService: PrayerReportService = {
   },
 
   async getSunnahForDate(studentId: string, reportDate: string): Promise<SunnahReport[]> {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase
-      .from('sunnah_reports')
-      .select(SUNNAH_REPORT_COLUMNS)
-      .eq('student_id', studentId)
-      .eq('report_date', reportDate)
-      .order('type', { ascending: true });
-    if (error) {
-      throw new Error(translateSupabaseError(error, 'Gagal memuat amalan sunnah.'));
-    }
-    return (data as SunnahReport[]) ?? [];
+    return cachedRead(`sunnah_${studentId}_${reportDate}`, async () => {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('sunnah_reports')
+        .select(SUNNAH_REPORT_COLUMNS)
+        .eq('student_id', studentId)
+        .eq('report_date', reportDate)
+        .order('type', { ascending: true });
+      if (error) {
+        throw new Error(translateSupabaseError(error, 'Gagal memuat amalan sunnah.'));
+      }
+      return (data as SunnahReport[]) ?? [];
+    });
   },
 
   async toggleSunnah(

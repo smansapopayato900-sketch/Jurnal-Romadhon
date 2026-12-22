@@ -474,7 +474,7 @@ export function AdminSettingsPage() {
                       Aturan Foto Wajib Berjamaah
                     </h2>
                     <p className="text-xs font-semibold text-[#3F6B78]">
-                      Menentukan waktu sholat yang mewajibkan foto bersama imam & tanda tangan.
+                      Menentukan waktu sholat yang fotonya wajib diperiksa wali. Siswa tetap memotret di semua waktu.
                     </p>
                   </div>
                 </div>
